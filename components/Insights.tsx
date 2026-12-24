@@ -1,4 +1,5 @@
 "use client";
+import {askNano} from "./nano";
 import React, {useEffect, useState} from "react";
 import "./insights.css";
 
@@ -22,27 +23,25 @@ const cases: Record<string,Example> = {
   dining:[9,300,"取消訂單占比","Cancelled orders","比對尖峰與離峰的取消原因，試行點餐時告知候餐時間，再追蹤尖峰取消率。","Compare cancellation reasons by shift. Quote wait times and monitor peak-hour cancellations."],
   shop:[14,200,"已付款訂單中尚未出貨的占比","Paid orders awaiting shipment","先按付款時間檢查最早的訂單，分開缺貨與待揀貨案件，隔日複查超過一天的積單。","Check oldest payments first. Separate stockouts from picking delays and review the one-day backlog tomorrow."]
 };
-type Session={prompt:(text:string)=>Promise<string>;destroy:()=>void};
-type Model={availability:()=>Promise<string>;create:()=>Promise<Session>};
 
 export function LocalAdvice({metric,matched,total,zh}:{metric:string;zh:boolean}&Counts){
   const [busy,setBusy]=useState(false);
   const [answer,setAnswer]=useState("");
+  const [download,setDownload]=useState(false);
   async function analyze(){
     setBusy(true);
-    let session:Session|undefined;
+
     try{
-      const model=(window as Window & {LanguageModel?:Model}).LanguageModel;
-      if(!model || await model.availability()!=="available") throw Error();
-      session=await model.create();
-      const result=await session.prompt("Metric: "+metric+". "+matched+" of "+total+" records, all time. Suggest one operational check and a measurable experiment in two short English sentences. Do not infer causes or invent facts.");
+      const result=await askNano("Metric: "+metric+". "+matched+" of "+total+" records, all time. Suggest one operational check and a measurable experiment in two short English sentences. Do not infer causes or invent facts.",undefined,download);
+      setDownload(false);
       if(!result.trim()) throw Error();
       setAnswer(result);
-    }catch{
+    }catch(e){
+      if(e instanceof Error&&e.message==="downloadable"){setDownload(true);setAnswer(zh?"請確認下載 Chrome 本機模型。":"Confirm the Chrome model download.");return}
       setAnswer(zh?"本機模型尚未就緒，未產生建議。可參考下方範例。":"Local model unavailable. See the example below.");
-    }finally{session?.destroy();setBusy(false)}
+    }finally{setBusy(false)}
   }
-  return <><button type="button" disabled={busy} onClick={analyze}>{busy?"…":zh?"本機 AI 分析（英文）":"Analyze with local AI"}</button>
+  return <><button type="button" disabled={busy} onClick={analyze}>{busy?"…":download?(zh?"下載 Gemini Nano":"Download Gemini Nano"):zh?"Chrome 本機 AI 分析（英文）":"Analyze with local AI · Chrome"}</button>
     <p role="status">{answer}</p></>;
 }
 

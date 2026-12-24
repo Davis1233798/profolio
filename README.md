@@ -130,7 +130,7 @@ Go 服務直接連接 Bifrost 或 LiteLLM 的 OpenAI 相容聊天 API。無需�
 
 更新設定後重啟。主管理員在工作站入口選擇六站之一，POST /api/owner/ai 僅接受 site。只傳主管理員組織的指標名稱及彙總數。九個瀏覽器端示範保留本機統計。
 
-型錄 /catalog#voice 使用 POST /api/ai/sample，僅支援 task 為 analysis、guide 或 support 及 locale 為 en 或 zh-TW。固定示例不接收訪客自由輸入。每個 Go 程序對各情境與語言快取一小時，失敗等待一分鐘，併發忙碌時顯示預寫範例。語音使用瀏覽器 speechSynthesis，聲音依裝置而異。播放不會觸發模型請求。
+型錄 /catalog#voice 預設使用 Chrome Gemini Nano，在裝置上生成英文回答，可朗讀英文結果或繁中預寫範例。第一次需要下載時再由使用者確認。不支援時不自動轉送雲端。保留獨立的雲端範例 API，使用 POST /api/ai/sample，僅支援 task 為 analysis、guide 或 support 及 locale 為 en 或 zh-TW。固定示例不接收訪客自由輸入。每個 Go 程序對各情境與語言快取一小時，失敗等待一分鐘，併發忙碌時 API 回傳 429。語音使用瀏覽器 speechSynthesis，聲音依裝置而異。播放不會觸發模型請求。
 
 測試可執行 go -C backend test -run 'TestCloudAdvice|TestPublicSamples'，使用模擬傳輸。
 

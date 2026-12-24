@@ -29,7 +29,10 @@ function Verify-SuiteLicense([string]$key) {
     $payloadB64 = $parts[0]
     $sigHex = $parts[1]
 
-    $secret = "BUSINESS_SUITE_MASTER_AUTHORITY_KEY_2026_PRODUCTION_SIGNING_SECRET"
+    $secret = $env:SUITE_LICENSE_SECRET
+    if (-not $secret -or [Text.Encoding]::UTF8.GetByteCount($secret) -lt 32) {
+        return @{ Valid = $false; Error = "未設定授權驗證金鑰" }
+    }
     $hmac = New-Object System.Security.Cryptography.HMACSHA256
     $hmac.Key = [System.Text.Encoding]::UTF8.GetBytes($secret)
     $expectedBytes = $hmac.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($payloadB64))

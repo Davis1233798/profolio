@@ -323,10 +323,11 @@ func GetSyncStatus(db *sql.DB, orgID string) (map[string]any, error) {
 
 func (a *App) syncStatusAPI(w http.ResponseWriter, r *http.Request) {
 	id, err := a.identity(r)
-	orgID := "org_test_default"
-	if err == nil && id != nil && id.OrganizationID != "" {
-		orgID = id.OrganizationID
+	if err != nil || !id.hostOwner() {
+		fail(w, 403, "Website administrator required")
+		return
 	}
+	orgID := id.OrganizationID
 
 	status, err := GetSyncStatus(a.db, orgID)
 	if err != nil {
@@ -339,10 +340,11 @@ func (a *App) syncStatusAPI(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) syncPushAPI(w http.ResponseWriter, r *http.Request) {
 	id, err := a.identity(r)
-	orgID := "org_test_default"
-	if err == nil && id != nil && id.OrganizationID != "" {
-		orgID = id.OrganizationID
+	if err != nil || !id.hostOwner() {
+		fail(w, 403, "Website administrator required")
+		return
 	}
+	orgID := id.OrganizationID
 
 	batch, err := GeneratePushBatch(a.db, orgID, 100)
 	if err != nil {
@@ -358,10 +360,11 @@ func (a *App) syncPushAPI(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) syncAckAPI(w http.ResponseWriter, r *http.Request) {
 	id, err := a.identity(r)
-	orgID := "org_test_default"
-	if err == nil && id != nil && id.OrganizationID != "" {
-		orgID = id.OrganizationID
+	if err != nil || !id.hostOwner() {
+		fail(w, 403, "Website administrator required")
+		return
 	}
+	orgID := id.OrganizationID
 
 	var input struct {
 		IDs []string `json:"ids"`
@@ -388,10 +391,11 @@ func (a *App) syncAckAPI(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) syncIngestAPI(w http.ResponseWriter, r *http.Request) {
 	id, err := a.identity(r)
-	orgID := "org_test_default"
-	if err == nil && id != nil && id.OrganizationID != "" {
-		orgID = id.OrganizationID
+	if err != nil || !id.hostOwner() {
+		fail(w, 403, "Website administrator required")
+		return
 	}
+	orgID := id.OrganizationID
 
 	var input struct {
 		Items []SyncChangeItem `json:"items"`
@@ -423,10 +427,11 @@ func (a *App) syncIngestAPI(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) syncConflictsAPI(w http.ResponseWriter, r *http.Request) {
 	id, err := a.identity(r)
-	orgID := "org_test_default"
-	if err == nil && id != nil && id.OrganizationID != "" {
-		orgID = id.OrganizationID
+	if err != nil || !id.hostOwner() {
+		fail(w, 403, "Website administrator required")
+		return
 	}
+	orgID := id.OrganizationID
 
 	rows, err := a.db.Query(`
 		SELECT id, organization_id, entity_type, entity_id, local_payload, remote_payload,

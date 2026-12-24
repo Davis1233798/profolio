@@ -266,9 +266,11 @@ func TestSync_HTTPAPI_Endpoints(t *testing.T) {
 	app, cleanup := newSyncTestApp(t)
 	defer cleanup()
 
+	owner := loginOwner(t, app)
 	// 1. GET /api/sync/status
 	req := httptest.NewRequest("GET", "/api/sync/status", nil)
 	w := httptest.NewRecorder()
+	req.AddCookie(owner)
 	app.ServeHTTP(w, req)
 
 	if w.Code != http.StatusOK {
@@ -291,7 +293,7 @@ func TestSync_HTTPAPI_Endpoints(t *testing.T) {
 		"items": []SyncChangeItem{
 			{
 				ID:             "item_http_01",
-				OrganizationID: "org_test_default",
+				OrganizationID: ownerOrg,
 				EntityType:     "pos.receipt",
 				EntityID:       "rcpt-1001",
 				Operation:      "INSERT",
@@ -304,6 +306,7 @@ func TestSync_HTTPAPI_Endpoints(t *testing.T) {
 	req2 := httptest.NewRequest("POST", "/api/sync/ingest", bytes.NewReader(ingestBytes))
 	req2.Header.Set("Content-Type", "application/json")
 	w2 := httptest.NewRecorder()
+	req2.AddCookie(owner)
 	app.ServeHTTP(w2, req2)
 
 	if w2.Code != http.StatusOK {
@@ -313,6 +316,7 @@ func TestSync_HTTPAPI_Endpoints(t *testing.T) {
 	// 3. GET /api/sync/conflicts
 	req3 := httptest.NewRequest("GET", "/api/sync/conflicts", nil)
 	w3 := httptest.NewRecorder()
+	req3.AddCookie(owner)
 	app.ServeHTTP(w3, req3)
 
 	if w3.Code != http.StatusOK {

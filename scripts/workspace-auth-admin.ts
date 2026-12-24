@@ -19,6 +19,8 @@ try {
   const values: string[] = [];
   for await (const line of input) { if (line.length > 512 || values.length >= 2) throw new Error("Expected exactly two bounded input lines"); values.push(line); }
   const email = (values[0] || "").trim();
+  const expected = process.env.WORKSPACE_OWNER_EMAIL?.trim().toLowerCase();
+  if (expected && email.toLowerCase() !== expected) throw new Error("Bootstrap email does not match configured owner.");
   const password = values[1] || "";
   if (!email || password.length < 12) throw new Error("A valid email and a password of at least 12 characters are required.");
   const created = await store.auth.api.createUser({ body: { email, password, name: "Workspace Owner", role: "admin" } });

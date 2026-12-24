@@ -3,9 +3,9 @@ import "./globals.css";
 import { SuiteFrame } from "@/components/suite-frame";
 
 export const metadata: Metadata = {
-  title: "Business Suite Portfolio | Six Business Systems",
+  title: "Business Suite | Service Catalog · 企業服務型錄",
   description:
-    "Explore manufacturing, operations, retail, customer relationships, dining and commerce in six connected business workspaces.",
+    "AI 客製化、MQTT 即時監控、流程自動化與資料工程。Explore enterprise software and SaaS demos.",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",

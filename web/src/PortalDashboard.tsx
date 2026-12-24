@@ -1,3 +1,6 @@
+import {CloudAdvice} from "./CloudAdvice";
+import {SaaSDirectory, productCount} from '../../components/Saas';
+import {Insights} from '../../components/Insights';
 import React, { useState, useEffect, useMemo } from 'react';
 import { tr, currentLanguage, setLanguage, type Language } from './locale';
 import { currentTheme, toggleTheme, type Theme } from './theme';
@@ -37,6 +40,7 @@ export type AuditLogEntry = {
 };
 
 export type Identity = {
+  hostOwner?: boolean;
   userId: string;
   organizationId: string;
   email: string;
@@ -259,30 +263,15 @@ export function PortalDashboard({
 
   useEffect(() => {
     void loadLicense();
-    void loadAuditLogs();
-    void loadSyncStatus();
-    void loadSyncConflicts();
-
-    const handleShutdown = () => {
-      try {
-        if (navigator.sendBeacon) {
-          navigator.sendBeacon('/api/desktop/shutdown');
-        } else {
-          fetch('/api/desktop/shutdown', { method: 'POST', keepalive: true }).catch(() => {});
-        }
-      } catch (e) {
-        // ignore
-      }
-    };
-    window.addEventListener('beforeunload', handleShutdown);
-    window.addEventListener('pagehide', handleShutdown);
-    return () => {
-      window.removeEventListener('beforeunload', handleShutdown);
-      window.removeEventListener('pagehide', handleShutdown);
-    };
-  }, []);
+  }, [identity?.hostOwner]);
 
   useEffect(() => {
+    if (!identity?.hostOwner) {
+      setAuditLogs([]);
+      setSyncConflicts([]);
+      setSyncStatus(null);
+      return;
+    }
     if (activeTab === 'audit') {
       void loadAuditLogs();
     }
@@ -290,7 +279,7 @@ export function PortalDashboard({
       void loadSyncStatus();
       void loadSyncConflicts();
     }
-  }, [activeTab]);
+  }, [activeTab, identity?.hostOwner]);
 
   // Trigger manual sync roundtrip
   const handleTriggerSync = async () => {
@@ -540,7 +529,7 @@ export function PortalDashboard({
           <button
             type="button"
             className="portal-sync-pill-btn"
-            onClick={() => setActiveTab('sync')}
+            onClick={() => setActiveTab(identity?.hostOwner?'sync':'sso')}
             title="檢視雲端與地端資料同步狀態與佇列"
           >
             <span className="sync-pulse-dot" />
@@ -594,8 +583,8 @@ export function PortalDashboard({
             onClick={() => setActiveTab('modules')}
           >
             <span className="tab-icon">🚀</span>
-            <span className="tab-label">企業子系統門戶</span>
-            <span className="tab-pill">6 大模組</span>
+            <span className="tab-label">產品與企業系統</span>
+            <span className="tab-pill">{stationModules.length + productCount} 個展示</span>
           </button>
 
           <button
@@ -613,7 +602,7 @@ export function PortalDashboard({
           <button
             type="button"
             role="tab"
-            aria-selected={activeTab === 'audit'}
+            disabled={!identity?.hostOwner} title={identity?.hostOwner?undefined:'僅限網站主管理員'} aria-selected={activeTab === 'audit'}
             className={`portal-tab-btn ${activeTab === 'audit' ? 'active' : ''}`}
             onClick={() => {
               setActiveTab('audit');
@@ -628,9 +617,9 @@ export function PortalDashboard({
           <button
             type="button"
             role="tab"
-            aria-selected={activeTab === 'license'}
+            disabled={!identity?.hostOwner} title={identity?.hostOwner?undefined:'僅限網站主管理員'} aria-selected={activeTab === 'license'}
             className={`portal-tab-btn ${activeTab === 'license' ? 'active' : ''}`}
-            onClick={() => setActiveTab('license')}
+            onClick={() => setActiveTab(identity?.hostOwner?'license':'sso')}
           >
             <span className="tab-icon">🔑</span>
             <span className="tab-label">企業授權中心</span>
@@ -642,7 +631,7 @@ export function PortalDashboard({
           <button
             type="button"
             role="tab"
-            aria-selected={activeTab === 'sync'}
+            disabled={!identity?.hostOwner} title={identity?.hostOwner?undefined:'僅限網站主管理員'} aria-selected={activeTab === 'sync'}
             className={`portal-tab-btn ${activeTab === 'sync' ? 'active' : ''}`}
             onClick={() => {
               setActiveTab('sync');
@@ -663,7 +652,10 @@ export function PortalDashboard({
            ========================================================================= */}
         {activeTab === 'modules' && (
           <section className="portal-tab-pane">
-            {/* License Hero Card */}
+            <p>{stationModules.length} 套企業系統 · {productCount} 個互動產品 · 測試資料與模擬付款</p>
+            {identity?.hostOwner && <CloudAdvice/>}
+            <SaaSDirectory/>
+            <Insights/>
             {licenseInfo && (
               <section className="portal-license-banner">
                 <div className="license-banner-left">
@@ -682,7 +674,7 @@ export function PortalDashboard({
                   </div>
                   <h1 className="portal-hero-title">企業全方位業務子系統整合中心</h1>
                   <p className="portal-hero-desc">
-                    單一簽入 (SSO) 連通全部授權子系統。點選對應模組即可直接進入作業，全流程均受安全稽核日誌監控。
+                    依帳號權限進入工作站。管理員可檢視各站營運指標，並查閱已記錄的稽核事件。
                   </p>
                 </div>
 
@@ -697,7 +689,7 @@ export function PortalDashboard({
                     <button
                       type="button"
                       className="btn-update-key-small"
-                      onClick={() => setActiveTab('license')}
+                      onClick={() => setActiveTab(identity?.hostOwner?'license':'sso')}
                     >
                       更換 / 升級金鑰
                     </button>
@@ -805,7 +797,7 @@ export function PortalDashboard({
                         <button
                           type="button"
                           className="btn-module-locked"
-                          onClick={() => setActiveTab('license')}
+                          onClick={() => setActiveTab(identity?.hostOwner?'license':'sso')}
                         >
                           🔒 方案未包含 (請至授權中心升級)
                         </button>
@@ -909,7 +901,7 @@ export function PortalDashboard({
         {/* =========================================================================
             TAB 3: 系統操作稽核軌跡 (AUDIT TRAIL)
            ========================================================================= */}
-        {activeTab === 'audit' && (
+        {identity?.hostOwner && activeTab === 'audit' && (
           <section className="portal-tab-pane">
             <div className="audit-section-header">
               <div>
@@ -1027,7 +1019,7 @@ export function PortalDashboard({
         {/* =========================================================================
             TAB 4: 企業授權中心 (LICENSE MANAGER)
            ========================================================================= */}
-        {activeTab === 'license' && (
+        {identity?.hostOwner && activeTab === 'license' && (
           <section className="portal-tab-pane">
             <div className="license-tab-header">
               <h2>🔑 企業授權金鑰管理中心 (License Center)</h2>
@@ -1171,7 +1163,7 @@ export function PortalDashboard({
         {/* =========================================================================
             TAB 5: 雲地資料同步 (HYBRID CLOUD-EDGE SYNC)
            ========================================================================= */}
-        {activeTab === 'sync' && (
+        {identity?.hostOwner && activeTab === 'sync' && (
           <section className="portal-tab-pane portal-sync-pane">
             {/* Sync Hero Banner */}
             <div className="sync-hero-banner">

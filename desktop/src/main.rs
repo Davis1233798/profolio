@@ -551,48 +551,13 @@ fn main() {
     };
 
     if !license_key.is_empty() {
-        if let Ok(payload) = license::verify_license(&license_key, license::DEFAULT_MASTER_SECRET) {
-            let now = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_secs();
-            if payload.is_expired(now) {
-                // 1. Data lock: touch maintenance lock
-                let lock_file = user_data.join("suite.sqlite.maintenance.lock");
-                let _ = fs::write(&lock_file, format!("LOCKED_LICENSE_EXPIRED_AT_{now}\n"));
-
-                // 2. Clear Shortcuts
-                if let Ok(userprofile) = std::env::var("USERPROFILE") {
-                    let _ = fs::remove_file(PathBuf::from(&userprofile).join(r"Desktop\Business Suite.lnk"));
-                }
-                if let Ok(appdata) = std::env::var("APPDATA") {
-                    let _ = fs::remove_file(PathBuf::from(&appdata).join(r"Microsoft\Windows\Start Menu\Programs\Business Suite.lnk"));
-                }
-
-                // 3. Uninstall program directory if running from installation folder
-                if let Ok(current_exe) = std::env::current_exe() {
-                    if let Some(install_dir) = current_exe.parent() {
-                        let dir_str = install_dir.to_string_lossy();
-                        if dir_str.contains("Business Suite") {
-                            let _ = Command::new("cmd.exe")
-                                .args(&["/C", "ping", "127.0.0.1", "-n", "3", ">", "nul", "&", "rmdir", "/S", "/Q", &format!("\"{}\"", dir_str)])
-                                .spawn();
-                        }
-                    }
-                }
-
-                // 4. Alert user via Win32 MessageBox
-                let alert_msg: Vec<u16> = OsStr::new(
-                    "【Business Suite 授權到期警告】\n\n您的企業授權金鑰已於有效期限屆滿。\n依照企業安全協議，系統資料已進入安全上鎖封存狀態，本機應用程式捷徑已自動清除解除安裝。\n\n如需續約或解鎖資料，請聯繫您的系統管理員或授權中心。"
-                ).encode_wide().chain(Some(0)).collect();
-                let alert_title: Vec<u16> = OsStr::new("Business Suite 企業授權已到期").encode_wide().chain(Some(0)).collect();
-                unsafe {
-                    MessageBoxW(ptr::null_mut(), alert_msg.as_ptr(), alert_title.as_ptr(), MB_OK | MB_ICONERROR);
-                }
-
-                eprintln!("【授權過期】企業授權金鑰已過期，系統已自動鎖定並解除安裝。");
-                std::process::exit(403);
-            }
+        let result = license::configured_secret()
+            .and_then(|secret| license::verify_license(&license_key, &secret));
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs();
+        if !matches!(result, Ok(payload) if !payload.is_expired(now)) {
+            eprintln!("授權到期或無法驗證。請聯絡網站管理員，原有資料及程式將保留。");
+            std::process::exit(1);
         }
     }
 

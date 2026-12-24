@@ -36,7 +36,7 @@ test('language changes real copy, persists and survives page navigation', async 
   });
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Make complexity');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Less rework.');
   await expect(page.locator('.portfolio-experience')).toHaveAttribute('data-motion', 'full');
   await warmPortfolioWebGL(page);
   const englishButton = page.locator('.portfolio-language button[lang="en"]');
@@ -46,7 +46,7 @@ test('language changes real copy, persists and survives page navigation', async 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.getByRole('button', { name: '繁中', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-TW');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('讓複雜業務');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('減少重工');
   await expect(page.locator('.portfolio-cards a[data-demo-view="back"]')).toHaveCount(6);
   await expect(page.getByRole('link', { name: '下載 JSON 備份' })).toHaveCount(0);
   expect(await page.evaluate(() => Number(document.documentElement.dataset.portfolioDraws || 0))).toBeGreaterThan(0);
@@ -80,7 +80,7 @@ test('reduced motion keeps language and links usable without WebGL', async ({ pa
   await page.goto('/');
   await expect(page.locator('.portfolio-experience')).toHaveAttribute('data-motion', 'reduced');
   await page.getByRole('button', { name: '繁中', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('讓複雜業務');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('減少重工');
   await expect(page.locator('.portfolio-particle-canvas')).toHaveAttribute('data-active', 'false');
   await page.getByRole('link', { name: '基礎設施中心', exact: true }).click();
   await expect(page).toHaveURL(/\/platform$/);

@@ -6,7 +6,11 @@ use serde::{Deserialize, Serialize};
 
 type HmacSha256 = Hmac<Sha256>;
 
-pub const DEFAULT_MASTER_SECRET: &str = "BUSINESS_SUITE_MASTER_AUTHORITY_KEY_2026_PRODUCTION_SIGNING_SECRET";
+pub fn configured_secret() -> Result<String, String> {
+    std::env::var("SUITE_LICENSE_SECRET")
+        .ok().filter(|secret| secret.len() >= 32)
+        .ok_or_else(|| "License verification is not configured".to_string())
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LicensePayload {

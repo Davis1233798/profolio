@@ -20,6 +20,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -28,9 +29,10 @@ var migrations embed.FS
 var sites = []string{"mes", "erp", "pos", "crm", "dining", "shop"}
 
 type App struct {
+	ai      cloudAI
 	db      *sql.DB
 	assets  string
-	license *LicensePayload
+	license atomic.Pointer[LicensePayload]
 }
 type Grant struct {
 	Site    string `json:"site"`
@@ -43,6 +45,7 @@ type Identity struct {
 	OrganizationID string  `json:"organizationId"`
 	Email          string  `json:"email"`
 	Name           string  `json:"name"`
+	HostOwner      bool    `json:"hostOwner"`
 	Grants         []Grant `json:"grants"`
 }
 
@@ -302,6 +305,7 @@ func (a *App) auth(w http.ResponseWriter, r *http.Request) {
 			fail(w, 401, e.Error())
 			return
 		}
+		id.HostOwner = id.hostOwner()
 		ok(w, id)
 		return
 	}
@@ -317,7 +321,7 @@ func (a *App) auth(w http.ResponseWriter, r *http.Request) {
 		fail(w, 405, "Method not allowed")
 		return
 	}
-		if action == "sso-login" && r.Method == "POST" {
+	if action == "sso-login" && r.Method == "POST" {
 		var input struct {
 			Email    string `json:"email"`
 			Password string `json:"password"`
@@ -334,7 +338,11 @@ func (a *App) auth(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if space == "" {
-			space = "desktop_sso_default_space_01"
+			space = token()
+		}
+		if len(space) > 64 {
+			fail(w, 400, "Invalid workspace")
+			return
 		}
 		for len(space) < 64 {
 			space = space + "0"
@@ -342,7 +350,14 @@ func (a *App) auth(w http.ResponseWriter, r *http.Request) {
 		org := "org_test_" + space
 		email := strings.ToLower(strings.TrimSpace(input.Email))
 
-		if !publishedDemoCredentials(email, input.Password) {
+		if email == ownerEmail() {
+			org = ownerOrg
+			allowed, limitErr := a.stationLoginAllowed(r.Context(), "owner|"+stationLoginAddress(r), 10, time.Now().UnixMilli())
+			if limitErr != nil || !allowed {
+				fail(w, 429, "Try again later")
+				return
+			}
+		} else if !publishedDemoCredentials(email, input.Password) {
 			a.recordAudit("", email, "", "sso_login", "portal", "failed", "帳號或密碼驗證失敗", r)
 			fail(w, 401, "帳號或密碼錯誤")
 			return
@@ -351,6 +366,10 @@ func (a *App) auth(w http.ResponseWriter, r *http.Request) {
 		var exists bool
 		if e := a.db.QueryRowContext(r.Context(), "SELECT EXISTS(SELECT 1 FROM organizations WHERE id=?)", org).Scan(&exists); e != nil {
 			fail(w, 503, "認證服務暫時無法使用")
+			return
+		}
+		if !exists && org == ownerOrg {
+			fail(w, 401, "Invalid credentials")
 			return
 		}
 		if !exists {
@@ -383,7 +402,9 @@ func (a *App) auth(w http.ResponseWriter, r *http.Request) {
 		for _, s := range sites {
 			cookie(w, r, cookieName+"_"+s, val, 12*3600)
 		}
-		cookie(w, r, demoCookie, space, 604800)
+		if org != ownerOrg {
+			cookie(w, r, demoCookie, space, 604800)
+		}
 
 		a.recordAudit(user, email, displayName, "sso_login", "portal", "success", "SSO 統一身分登入成功", r)
 
@@ -395,7 +416,7 @@ func (a *App) auth(w http.ResponseWriter, r *http.Request) {
 				"email":       email,
 				"displayName": displayName,
 			},
-			"license": lic,
+			"license": map[string]any{"modules": lic.Modules, "tier": lic.Tier},
 		})
 		return
 	}
@@ -488,6 +509,14 @@ func (a *App) auth(w http.ResponseWriter, r *http.Request) {
 	ok(w, map[string]bool{"signedIn": true})
 }
 func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Permissions-Policy", "geolocation=(), microphone=()")
+	if strings.HasPrefix(r.URL.Path, "/api/") {
+		w.Header().Set("Cache-Control", "no-store")
+		if r.Header.Get("Sec-Fetch-Site") == "cross-site" && r.Method != http.MethodGet && r.Method != http.MethodHead {
+			fail(w, 403, "Cross-site writes are not allowed")
+			return
+		}
+	}
 	ancestors := "'none'"
 	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 	preview := r.URL.Query().Get("preview")
@@ -517,20 +546,17 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		ok(w, map[string]string{"backend": "go", "status": "ready", "revision": validatedReleaseRevision(releaseSHA)})
 	})
 	mux.HandleFunc("GET /api/license/status", a.licenseStatusAPI)
-	mux.HandleFunc("POST /api/license/update", a.licenseUpdateAPI)
-	mux.HandleFunc("GET /api/audit/logs", a.auditLogsAPI)
-	mux.HandleFunc("GET /api/sync/status", a.syncStatusAPI)
-	mux.HandleFunc("POST /api/sync/push", a.syncPushAPI)
-	mux.HandleFunc("POST /api/sync/ack", a.syncAckAPI)
-	mux.HandleFunc("POST /api/sync/ingest", a.syncIngestAPI)
-	mux.HandleFunc("GET /api/sync/conflicts", a.syncConflictsAPI)
-	mux.HandleFunc("POST /api/desktop/shutdown", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]any{"success": true, "message": "shutting down desktop session"})
-		go func() {
-			time.Sleep(150 * time.Millisecond)
-			os.Exit(0)
-		}()
-	})
+	mux.HandleFunc("POST /api/owner/assistant", a.ownerOnly(a.ai.assistant))
+	mux.HandleFunc("POST /api/ai/sample", a.ai.sample)
+	mux.HandleFunc("GET /api/owner/ai", a.ownerOnly(a.cloudAdvice))
+	mux.HandleFunc("POST /api/owner/ai", a.ownerOnly(a.cloudAdvice))
+	mux.HandleFunc("POST /api/license/update", a.ownerOnly(a.licenseUpdateAPI))
+	mux.HandleFunc("GET /api/audit/logs", a.ownerOnly(a.auditLogsAPI))
+	mux.HandleFunc("GET /api/sync/status", a.ownerOnly(a.syncStatusAPI))
+	mux.HandleFunc("POST /api/sync/push", a.ownerOnly(a.syncPushAPI))
+	mux.HandleFunc("POST /api/sync/ack", a.ownerOnly(a.syncAckAPI))
+	mux.HandleFunc("POST /api/sync/ingest", a.ownerOnly(a.syncIngestAPI))
+	mux.HandleFunc("GET /api/sync/conflicts", a.ownerOnly(a.syncConflictsAPI))
 	mux.HandleFunc("/api/auth/{action}", a.auth)
 	mux.HandleFunc("/api/stations/{site}/traffic", a.trafficAPI)
 	mux.HandleFunc("/api/stations/{site}/{action}", a.stationAPI)
@@ -634,6 +660,20 @@ func main() {
 		addr = "127.0.0.1:8095"
 	}
 	app := &App{db: db, assets: assets}
+	if len(os.Args) == 2 && os.Args[1] == "bootstrap-owner" {
+		info, err := os.Stdin.Stat()
+		if err != nil || info.Mode()&os.ModeCharDevice != 0 {
+			log.Fatal("pipe a private password over stdin")
+		}
+		raw, err := io.ReadAll(io.LimitReader(os.Stdin, 259))
+		if err != nil || len(raw) > 258 {
+			log.Fatal("invalid password input")
+		}
+		if err = app.bootstrapOwner(strings.TrimSuffix(strings.TrimSuffix(string(raw), "\n"), "\r")); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	app.startReservationExpiry()
 	app.startStationCommerceDispatcher()
 	server := &http.Server{Addr: addr, Handler: app, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 20 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384}

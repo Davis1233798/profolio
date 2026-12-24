@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 
 test('owner bootstrap reads private piped credentials after initialization and refuses a second owner', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'workspace-bootstrap-'));
   const password = 'Synthetic-bootstrap-password-9931';
-  const execute = () => new Promise<{ code: number | null; output: string }>((resolveRun, reject) => {
-    const child = spawn(process.execPath, [resolve('node_modules/tsx/dist/cli.mjs'), 'scripts/workspace-auth-admin.ts'], {
-      env: { ...process.env, WORKSPACE_AUTH_DATABASE: join(directory, 'auth.sqlite'), BETTER_AUTH_URL: 'https://portfolio.example.test', BETTER_AUTH_SECRET: 'synthetic-bootstrap-secret-at-least-32-bytes' },
+  const execute = (expected = 'owner@example.test') => new Promise<{ code: number | null; output: string }>((resolveRun, reject) => {
+    const child = spawn(process.execPath, ['--import','tsx', 'scripts/workspace-auth-admin.ts'], {
+      env: { ...process.env, WORKSPACE_OWNER_EMAIL: expected, WORKSPACE_AUTH_DATABASE: join(directory, 'auth.sqlite'), BETTER_AUTH_URL: 'https://portfolio.example.test', BETTER_AUTH_SECRET: 'synthetic-bootstrap-secret-at-least-32-bytes' },
       stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
     });
     let output = '';
@@ -23,6 +23,9 @@ test('owner bootstrap reads private piped credentials after initialization and r
     child.stdin.end(`owner@example.test\n${password}\n`);
   });
   try {
+    const denied = await execute('other@example.test');
+    assert.equal(denied.code, 1);
+    assert.match(denied.output, /does not match/);
     const first = await execute();
     assert.equal(first.code, 0, first.output.replaceAll(password, '[redacted]'));
     assert.match(first.output, /Owner created:/);

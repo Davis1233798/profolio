@@ -19,11 +19,11 @@ fn test_rust_license_validation_and_tamper_resistance() {
         tier: "enterprise_pro".to_string(),
     };
 
-    let key = license::sign_license(&active_payload, license::DEFAULT_MASTER_SECRET)
+    let key = license::sign_license(&active_payload, "only-for-synthetic-license-test-fixtures")
         .expect("Signing license failed");
     assert!(key.starts_with("BSLIC-V1-"));
 
-    let verified = license::verify_license(&key, license::DEFAULT_MASTER_SECRET)
+    let verified = license::verify_license(&key, "only-for-synthetic-license-test-fixtures")
         .expect("Verification should succeed for valid key");
     assert_eq!(verified.customer, "台灣先進智能製造股份有限公司");
     assert!(!verified.is_expired(now));
@@ -43,14 +43,14 @@ fn test_rust_license_validation_and_tamper_resistance() {
         expires_at: now - 86400, // yesterday
         tier: "enterprise_expired".to_string(),
     };
-    let expired_key = license::sign_license(&expired_payload, license::DEFAULT_MASTER_SECRET)
+    let expired_key = license::sign_license(&expired_payload, "only-for-synthetic-license-test-fixtures")
         .expect("Signing expired license failed");
-    let verified_exp = license::verify_license(&expired_key, license::DEFAULT_MASTER_SECRET)
+    let verified_exp = license::verify_license(&expired_key, "only-for-synthetic-license-test-fixtures")
         .expect("Verification of structure should succeed");
     assert!(verified_exp.is_expired(now));
 
     // 3. Tampered Key Detection
     let mut tampered = key.clone();
     tampered.push('a');
-    assert!(license::verify_license(&tampered, license::DEFAULT_MASTER_SECRET).is_err());
+    assert!(license::verify_license(&tampered, "only-for-synthetic-license-test-fixtures").is_err());
 }

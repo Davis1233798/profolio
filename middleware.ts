@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm";
 const seeding = new Map<string, Promise<unknown>>();
 export async function middleware(request: NextRequest) {
   // Container probes must not create a fresh tenant, seed data or Outbox events.
-  if (request.nextUrl.pathname === '/api/health') return NextResponse.next();
+  if (['/api/health','/api/ai/sample','/portfolio'].includes(request.nextUrl.pathname)) return NextResponse.next();
   // Real account/key administration never inherits demo roles or seeds visitors.
   const path = request.nextUrl.pathname;
   if (path === '/admin/workspace' || path.startsWith('/api/workspace-auth/') || path.startsWith('/api/workspace-admin/') || path === '/api/workspace/backup' || path === '/api/workspace/export') return NextResponse.next();

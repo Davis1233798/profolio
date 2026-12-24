@@ -1,10 +1,14 @@
 "use client";
+import {Menu, Services, inquiry} from "@/components/offer";
+import {VoiceExamples} from "@/components/VoiceExamples";
+import {Insights} from '@/components/Insights';
+import {SaaSDirectory, productCount} from '@/components/Saas';
 import SpotlightCard from "@/components/react-bits/SpotlightCard";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePortfolioLocale } from "@/components/portfolio-experience";
 import { projectRepositories } from "@/lib/project-repositories";
-import { ArrowUpRight, Factory, Database, Calculator, Users, UtensilsCrossed, ShoppingBag, ArrowRight, Code2 } from "lucide-react";
+import { ArrowUpRight, Factory, Database, Calculator, Users, UtensilsCrossed, ShoppingBag, Code2 } from "lucide-react";
 
 const projects = [
   { id: "mes", name: "ForgeFlow", category: "Manufacturing", title: "Every step on the factory floor, in view.", description: "Work orders, production reporting, material lots, and quality records in one workspace.", icon: Factory, color: "#2563eb", steps: ["Orders and materials", "Production reporting", "Material and quality traceability"], limitation: "Equipment data requires connected services; advanced scheduling and rework are not yet implemented." },
@@ -62,17 +66,21 @@ export default function PortfolioPage() {
     if (configured) setStationBase(configured.replace(/\/$/, ""));
     else if (["localhost", "127.0.0.1"].includes(window.location.hostname)) setStationBase(`${window.location.protocol}//${window.location.hostname}:8095`);
   }, []);
+  const total = projects.length + productCount;
+  const productsLabel = t("Explore "+productCount+" products", "體驗 "+productCount+" 個互動產品");
+  const systemsLabel = t("Explore "+projects.length+" enterprise systems", "探索 "+projects.length+" 套企業系統");
   const demoURL = (site: string, view: "front" | "back") => `${stationBase || "https://station.blockchen.duckdns.org"}/${site}/login?view=${view}`;
   const [filter, setFilter] = useState("All systems");
   const [selected, setSelected] = useState<string | null>(null);
   const visible = projects.filter(p => filter === "All systems" || (filter === "Operations and manufacturing" ? ["mes", "erp"].includes(p.id) : !["mes", "erp"].includes(p.id)));
   return <main data-site="portfolio" className="portfolio-page">
+    <Menu/>
     <section className="portfolio-hero"><div className="aurora-field" aria-hidden="true"><i/><i/><i/><div className="aurora-grid"/></div>
-      <div className="portfolio-hero-copy"><p className="portfolio-eyebrow"><Code2 size={15}/> {t("BUILT FOR THE WAY YOU WORK")}</p>
-        <h1>{t("Make complexity")}<br/><span>{t("work beautifully.")}</span></h1>
-        <p className="portfolio-lead">{t("From the factory floor to every customer interaction.")}<br className="hidden md:block"/>{t("Six business systems bring interfaces, data and workflows together.")}</p>
-        <div className="portfolio-hero-actions"><a href="#work" className="portfolio-primary">{t("Explore six systems")} <ArrowRight size={16}/></a><a href="#about" className="portfolio-secondary">{t("Explore the engineering")} <ArrowUpRight size={16}/></a></div>
-        <p className="portfolio-meta">{t("Interactive portfolio · Demo data")}</p>
+      <div className="portfolio-hero-copy"><p className="portfolio-eyebrow"><Code2 size={15}/> {t("SERVICE CATALOG","企業服務型錄")}</p>
+        <h1>{t("Less rework.","減少重工，")}<br/><span>{t("Faster action.","即時掌握進度。")}</span></h1>
+        <p className="portfolio-lead">{t("Connect your machines, orders and teams. Explore "+total+" demos and choose one workflow to improve with custom AI, real-time MQTT or automation.", "串接機台、訂單與團隊。從 "+total+" 個展示找到相近情境，選一段流程，評估 AI 客製化、MQTT 即時監控或流程自動化。")}</p>
+        <div className="portfolio-hero-actions"><a href="#services" className="portfolio-primary">{t("Compare services","比較客製方案")} →</a><a className="portfolio-secondary" href={inquiry(t("Workflow assessment","流程評估"),locale==="zh-TW")}>{t("Discuss my workflow","預約需求討論")} ↗</a></div>
+        <p className="portfolio-meta"><a href="#work">{systemsLabel} ↓</a>　<a href="#saas">{productsLabel} ↓</a>　<a href="#voice">{t("Voice demo","語音示範")} ↓</a>　<a href="#about">{t("Engineering","工程架構")} ↓</a></p>
       </div>
       <div className="hero-ecosystem">
         <div className="orbital-art" aria-hidden="true">
@@ -99,7 +107,7 @@ export default function PortfolioPage() {
               >
                 {locale === "zh-TW" ? "EN" : "繁中"}
               </button>
-              <span>01 — 06</span>
+              <span>01 — {String(projects.length).padStart(2,"0")}</span>
             </div>
           </div>
           <div className="map-grid">
@@ -121,16 +129,20 @@ export default function PortfolioPage() {
           </div>
           <div className="map-caption">
             <span className="map-dot" />
-            {t("Six domains, one connected portfolio", "六大領域，一個互動作品集")}
+            <a href="#saas">{productsLabel} ↗</a>
           </div>
         </div>
       </div>
     </section>
-    <div className="portfolio-facts"><div><strong>06</strong><span>{t("business domains")}</span></div><div><strong>12</strong><span>{t("front and back-office views")}</span></div><div><strong>React + TypeScript</strong><span>{t("interfaces and data workflows")}</span></div><Link href="/platform">{t("Infrastructure center")} <ArrowUpRight size={17}/></Link></div>
+    <div className="portfolio-facts"><div><strong>{total}</strong><span>{t("interactive demos","互動展示")}</span></div><div><strong>{projects.length}</strong><span>{t("enterprise systems","企業系統")}</span></div><div><strong>{productCount}</strong><span>{t("dating and SaaS products","交友與 SaaS 產品")}</span></div><Link href="/platform">{t("Infrastructure center")} <ArrowUpRight size={17}/></Link></div>
+    <Services onExplore={()=>setFilter("All systems")}/>
+    <VoiceExamples key={locale}/>
+    <SaaSDirectory zh={locale==="zh-TW"}/>
+    <div id="analytics"><Insights zh={locale==="zh-TW"}/></div>
     <section id="work" className="portfolio-work">
-      <div className="portfolio-section-heading"><div><p className="portfolio-eyebrow">{t("01 / APPLICATIONS")}</p><h2>{t("Every business has its own way of working.")}</h2><p>{t("Choose a system to explore its workflows.")}</p></div><div className="portfolio-filters" aria-label={t("Filter systems")}>{["All systems","Operations and manufacturing","Sales and service"].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{t(f)}</button>)}</div></div>
-      <div className="portfolio-cards">{visible.map(p=><SpotlightCard key={p.id} className="project-spotlight" spotlightColor={p.color} intensity={0.16} borderGlow={0.8} theme={theme} flare={false}>
-        <div className="project-visual" data-project={p.id}><span className="project-icon"><p.icon size={38} strokeWidth={1.2}/></span><span className="project-watermark" aria-hidden="true">{p.id.toUpperCase()}</span><div className="project-flow">{p.steps.map((step,i)=><div key={step}><span>0{i+1}</span><b>{t(step)}</b><span className="flow-line"/></div>)}</div><span className="project-category">{locale === "zh-TW" ? (PROJECT_NAMES[p.id]?.categoryZh || t(p.category)) : `${t(p.category)} / ${p.id.toUpperCase()}`}</span></div>
+      <div className="portfolio-section-heading"><div><p className="portfolio-eyebrow">{t("01 / ENTERPRISE SYSTEMS","01 / 企業系統")}</p><h2>{t("Every business has its own way of working.")}</h2><p>{t("Choose a system to explore its workflows.")}</p></div><div className="portfolio-filters" aria-label={t("Filter systems")}>{["All systems","Operations and manufacturing","Sales and service"].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{t(f)}</button>)}</div></div>
+      <div className="portfolio-cards">{visible.map(p=><SpotlightCard key={p.id} className="project-spotlight" spotlightColor={p.color} intensity={0.16} borderGlow={0.8} theme="light">
+        <div id={p.id} className="project-visual" data-project={p.id}><span className="project-icon"><p.icon size={38} strokeWidth={1.2}/></span><span className="project-watermark" aria-hidden="true">{p.id.toUpperCase()}</span><div className="project-flow">{p.steps.map((step,i)=><div key={step}><span>0{i+1}</span><b>{t(step)}</b><span className="flow-line"/></div>)}</div><span className="project-category">{t(p.category)} / {p.id.toUpperCase()}</span></div>
         <div className="project-body"><p className="project-name">{locale === "zh-TW" ? (PROJECT_NAMES[p.id]?.zh || p.name) : p.name}<ArrowUpRight size={17}/></p><h3>{t(p.title)}</h3><p className="project-description">{t(p.description)}</p>
           {selected===p.id&&<div className="project-boundary" id={`boundary-${p.id}`}><b>{t("Scope")}</b><p>{t(p.limitation)}</p><p>{t("Initial records are demonstration data.")}</p></div>}
           <div className="project-actions"><button aria-expanded={selected===p.id} aria-controls={selected===p.id?`boundary-${p.id}`:undefined} onClick={()=>setSelected(selected===p.id?null:p.id)}>{selected===p.id?t("Hide details"):t("View details")}</button><span>{t("Choose a demo role", "選擇示範角色")}</span></div>
@@ -166,8 +178,8 @@ export default function PortfolioPage() {
         </div>
       </SpotlightCard>)}</div>
     </section>
-    <section id="about" className="portfolio-about"><div><p className="portfolio-eyebrow">{t("02 / BUILT UNDERNEATH")}</p><h2>{t("Under the surface,")}<br/>{t("every action has context.")}</h2><p>{t("Orders, inventory, payments and production records connect through verifiable workflows.")}</p><Link href="/platform">{t("Explore infrastructure")} <ArrowUpRight size={15}/></Link></div><div className="portfolio-capabilities">{[["01","Interface and interaction","Responsive workspaces, validation and clear feedback."],["02","Data and workflows","APIs, persistent data, domain services and transaction records."],["03","Testing and delivery","Tests verify amounts, inventory and state transitions; external services require integration."]].map(([n,title,description])=><div key={n}><span>{n}</span><div><h3>{t(title)}</h3><p>{t(description)}</p></div></div>)}</div></section>
+    <section id="about" className="portfolio-about"><div><p className="portfolio-eyebrow">{t("02 / BUILT UNDERNEATH")}</p><h2>{t("Data engineering and AI","資料工程與 AI 分析")}</h2><p>{t("Across "+total+" demos, explore metrics such as unshipped orders and match rates. A compatible local AI model can suggest improvements from aggregate counts. Sample recommendations are labeled separately.", total+" 個展示都提供分析案例，例如電商追蹤已付款未出貨比例，交友平台觀察配對率。裝置支援本機 AI 時，可用彙總數據產生改善建議。頁面另列示範分析供參考。")}</p><Link href="/portfolio">{t("Meet Davis","認識 Davis")} ↗</Link>　<Link href="/platform">{t("Explore infrastructure")} <ArrowUpRight size={15}/></Link></div><div className="portfolio-capabilities">{[["01","Interface and interaction","Responsive workspaces, validation and clear feedback."],["02","Data and workflows","APIs, persistent data, domain services and transaction records."],["03","Testing and delivery","Tests verify amounts, inventory and state transitions; external services require integration."]].map(([n,title,description])=><div key={n}><span>{n}</span><div><h3>{t(title)}</h3><p>{t(description)}</p></div></div>)}</div></section>
 
-    <section className="portfolio-demo-guide"><h2>{t("See the system from both sides.", "從前台到後台，實際操作每套系統。")}</h2><p>{t("Open a front-office or back-office demo, choose a role, and explore the workflows. No registration is needed for the public demos.", "開啟前台或後台展示，選擇角色即可體驗操作流程；公開示範不需註冊。")}</p><a className="portfolio-primary" href="#work">{t("Explore six systems")} <ArrowRight size={16}/></a></section>
+    <section className="portfolio-demo-guide"><h2>{t("Which task would you automate first?","你最想省下哪一道手續？")}</h2><p>{t("Choose a front-office or back-office role in an enterprise system, or try a product with test profiles and simulated payments.", "企業系統可選前台或後台角色。交友與 SaaS 產品使用測試資料，付款流程皆為模擬。")}</p><div className="portfolio-hero-actions"><a className="portfolio-primary" href={inquiry(t("Project inquiry","專案合作"),locale==="zh-TW")}>{t("Request an assessment","洽詢專案評估")}</a><a className="portfolio-secondary" href="#work">{systemsLabel}</a></div></section>
   </main>;
 }

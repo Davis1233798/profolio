@@ -7,6 +7,15 @@ services:
         SUITE_RELEASE_SHA: ${SUITE_RELEASE_SHA:-unknown}
     restart: unless-stopped
     environment:
+      AI_ANALYSIS_GATEWAY: "${AI_ANALYSIS_GATEWAY:-BIFROST}"
+      AI_GUIDE_GATEWAY: "${AI_GUIDE_GATEWAY:-BIFROST}"
+      AI_SUPPORT_GATEWAY: "${AI_SUPPORT_GATEWAY:-BIFROST}"
+      BIFROST_BASE_URL: "${BIFROST_BASE_URL:-}"
+      BIFROST_API_KEYS: "${BIFROST_API_KEYS:-}"
+      BIFROST_MODEL: "${BIFROST_MODEL:-gemini-4-neon}"
+      LITELLM_BASE_URL: "${LITELLM_BASE_URL:-}"
+      LITELLM_API_KEYS: "${LITELLM_API_KEYS:-}"
+      LITELLM_MODEL: "${LITELLM_MODEL:-gemini-4-neon}"
       SUITE_WEB: /srv/station/web-dist
       SUITE_DB: /srv/station/data/stations.sqlite
       SUITE_ADDR: 0.0.0.0:8095

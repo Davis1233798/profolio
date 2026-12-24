@@ -16,8 +16,6 @@ import (
 	"time"
 )
 
-const MasterLicenseSecret = "BUSINESS_SUITE_MASTER_AUTHORITY_KEY_2026_PRODUCTION_SIGNING_SECRET"
-
 type LicensePayload struct {
 	ID        string   `json:"id"`
 	Customer  string   `json:"customer"`
@@ -55,7 +53,11 @@ func VerifyLicense(key string) (*LicensePayload, error) {
 	payloadB64 := parts[0]
 	sigHex := parts[1]
 
-	mac := hmac.New(sha256.New, []byte(MasterLicenseSecret))
+	secret := os.Getenv("SUITE_LICENSE_SECRET")
+	if len(secret) < 32 {
+		return nil, errors.New("license verification unavailable")
+	}
+	mac := hmac.New(sha256.New, []byte(secret))
 	mac.Write([]byte(payloadB64))
 	expectedSig := mac.Sum(nil)
 	expectedHex := hex.EncodeToString(expectedSig)
@@ -78,49 +80,58 @@ func VerifyLicense(key string) (*LicensePayload, error) {
 }
 
 func (a *App) resolveCurrentLicense() *LicensePayload {
-	if a != nil && a.license != nil {
-		return a.license
+	if a != nil {
+		if lic := a.license.Load(); lic != nil {
+			return lic
+		}
 	}
 	// 1. Check environment variable
 	if key := os.Getenv("SUITE_LICENSE_KEY"); key != "" {
 		if lic, err := VerifyLicense(key); err == nil {
 			return lic
 		}
+		return &LicensePayload{}
 	}
-
 	// 2. Check license.dat in APPDATA
-	if appData := os.Getenv("APPDATA"); appData != "" {
+	if appData := os.Getenv("APPDATA"); appData != "" && os.Getenv("SUITE_DESKTOP_SESSION") != "" {
 		licPath := filepath.Join(appData, "Business Suite", "license.dat")
 		if data, err := os.ReadFile(licPath); err == nil {
 			if lic, err := VerifyLicense(string(data)); err == nil {
 				return lic
 			}
+			return &LicensePayload{}
 		}
 	}
-
-	// 3. Default enterprise license (1 year from now)
+	// 3. Demo license (1 year from now)
 	now := time.Now().Unix()
 	return &LicensePayload{
 		ID:        "LIC-DEFAULT-ENTERPRISE",
-		Customer:  "台灣先進智能製造股份有限公司",
-		Contact:   "admin@smart-manufacturing.tw",
+		Customer:  "Business Suite 示範環境",
+		Contact:   "davis1233798@gmail.com",
 		HWID:      "ANY",
 		Modules:   []string{"erp", "mes", "crm", "shop", "pos", "dining"},
 		IssuedAt:  now - 86400,
 		ExpiresAt: now + 365*86400,
-		Tier:      "enterprise_unlimited",
+		Tier:      "demo",
 	}
 }
 
 func (a *App) licenseStatusAPI(w http.ResponseWriter, r *http.Request) {
 	lic := a.resolveCurrentLicense()
 	now := time.Now().Unix()
+	public := *lic
+	if id, err := a.identity(r); err != nil || !id.hostOwner() {
+		public.HWID = ""
+		public.Contact = ""
+		public.ID = ""
+		public.Customer = "Business Suite"
+	}
 	remaining := (lic.ExpiresAt - now) / 86400
 	if remaining < 0 {
 		remaining = 0
 	}
 	ok(w, map[string]any{
-		"license":            lic,
+		"license":            &public,
 		"isExpired":          lic.IsExpired(),
 		"expiresAtFormatted": time.Unix(lic.ExpiresAt, 0).Format("2006-01-02 15:04:05"),
 		"issuedAtFormatted":  time.Unix(lic.IssuedAt, 0).Format("2006-01-02 15:04:05"),
@@ -143,7 +154,7 @@ func (a *App) licenseUpdateAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	a.license = lic
+	a.license.Store(lic)
 	_ = os.Setenv("SUITE_LICENSE_KEY", input.Key)
 
 	if os.Getenv("SUITE_DESKTOP_SESSION") != "" {

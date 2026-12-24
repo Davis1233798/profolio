@@ -15,6 +15,8 @@ import (
 	"time"
 )
 
+const MasterLicenseSecret = "only-for-synthetic-license-test-fixtures"
+
 func generateTestLicenseKey(customer string, modules []string, days int64) string {
 	now := time.Now().Unix()
 	payload := LicensePayload{
@@ -36,6 +38,7 @@ func generateTestLicenseKey(customer string, modules []string, days int64) strin
 }
 
 func TestLicenseVerification(t *testing.T) {
+	t.Setenv("SUITE_LICENSE_SECRET", MasterLicenseSecret)
 	// 1. Valid Active License
 	key := generateTestLicenseKey("測試股份有限公司", []string{"mes", "erp"}, 30)
 	lic, err := VerifyLicense(key)
@@ -73,6 +76,9 @@ func TestLicenseVerification(t *testing.T) {
 }
 
 func TestSSOLoginAndAuditFlow(t *testing.T) {
+	t.Setenv("SUITE_LICENSE_SECRET", MasterLicenseSecret)
+	t.Setenv("SUITE_LICENSE_KEY", "")
+	t.Setenv("SUITE_DESKTOP_SESSION", "")
 	dbPath := filepath.Join(t.TempDir(), "sso_test.sqlite")
 	db, err := openDB(dbPath)
 	if err != nil {
@@ -127,6 +133,8 @@ func TestSSOLoginAndAuditFlow(t *testing.T) {
 
 	// 3. Check Audit Logs API
 	auditReq := httptest.NewRequest("GET", "/api/audit/logs?limit=5", nil)
+	owner := loginOwner(t, app)
+	auditReq.AddCookie(owner)
 	auditRec := httptest.NewRecorder()
 	app.ServeHTTP(auditRec, auditReq)
 	if auditRec.Code != http.StatusOK {
@@ -156,6 +164,7 @@ func TestSSOLoginAndAuditFlow(t *testing.T) {
 	updateBody := bytes.NewBufferString(`{"key":"` + newKey + `"}`)
 	updateReq := httptest.NewRequest("POST", "/api/license/update", updateBody)
 	updateReq.Header.Set("Content-Type", "application/json")
+	updateReq.AddCookie(owner)
 	updateRec := httptest.NewRecorder()
 	app.ServeHTTP(updateRec, updateReq)
 	if updateRec.Code != http.StatusOK {

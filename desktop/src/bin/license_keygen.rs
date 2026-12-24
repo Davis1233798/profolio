@@ -74,7 +74,7 @@ fn main() {
         tier: tier.clone(),
     };
 
-    let key = license::sign_license(&payload, license::DEFAULT_MASTER_SECRET).expect("簽署授權金鑰失敗");
+    let key = license::sign_license(&payload, &license::configured_secret().expect("Set SUITE_LICENSE_SECRET")).expect("簽署授權金鑰失敗");
 
     println!("============================================================");
     println!("        BUSINESS SUITE 企業授權金鑰已成功生成               ");

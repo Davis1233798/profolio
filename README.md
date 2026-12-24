@@ -13,8 +13,6 @@
 
 本版本可操作核心流程，並非 `docs/PLAN.md` 全部規格的正式商用交付。功能及驗證邊界見 [驗收對照](docs/ACCEPTANCE.md)，請勿用舊進度文件中的階段名稱推論全部功能已驗收。
 
-整體架構、優先開發計畫、交接與驗收 harness 見 [Construction](docs/CONSTRUCTION.md)、[Development plan](docs/DEVELOP_PLAN.md)、[Handoff](docs/HANDOFF.md) 與 [Harness](docs/HARNESS.md)。這些文件標示各自證據日期；部署、CI 與實機狀態仍須按最新來源逐項確認。
-
 ## 本地啟動
 
 需要 Node.js 22.13 以上（建議使用專案驗證時的 Node 24）、npm 與 Git。測試會使用 Node 內建 SQLite；第一次執行可能顯示 experimental 提示。
@@ -111,3 +109,29 @@ go -C backend run .
 Go 分站各自使用獨立登入工作階段，可同時以不同身分登入不同站台；登出只影響目前站台。Go 分站的 `/mes/front`、`/erp/front`、`/pos/front`、`/crm/front`、`/dining/front` 與 `/shop/front` 有各自的網址和站台授權。登入後可在同一頁開啟前台／後台預覽與手機尺寸預覽；具後台授權的身分可展開列印與標籤預覽。這是可互動的展示空間：同一身分操作使用同一組資料，預覽會話不是獨立資料庫。Go 原型的業務交易寫入仍在移植；原有互動展示入口保留現有功能，兩者的登入與資料庫不共用。
 
 GitHub Actions `TDD and engineering loop` 在 push／PR 執行原有網頁和基礎設施驗證，另驗證 Go 測試與分站前端建置。推送 `master` 成功後上傳含 Linux server 與前端靜態檔的版本化 artifact，供下載、驗收及部署。此為持續交付產物；沒有設定正式部署主機、遷移與憑證，工作流程不會自動更新線上網站。
+
+## 服務型錄與個人作品集
+
+首頁和 `/catalog` 提供服務型錄，`/portfolio` 是 Davis Chen 的獨立履歷，連回型錄與作品。型錄的 MQTT 和自動化為客製情境，未連線到客戶設備。
+
+### AI 閘道與語音示範
+
+正式部署預設模型別名為 gemini-4-neon。請在所選閘道把同名別名指向有權限使用的 Gemini Neon。OCI 使用 /srv/business-suite/shared/infra.env 提供閘道 URL 和虛擬金鑰，未配置時只展示預寫範例。
+
+Go 服務直接連接 Bifrost 或 LiteLLM 的 OpenAI 相容聊天 API。無需安裝管理介面。請由執行環境提供設定，範例檔不會自動載入。舊版 Vertex 和 Agnes 直連變數已停用，上游憑證與模型映射請在閘道設定。
+
+| 變數 | 用途 |
+| --- | --- |
+| BIFROST_BASE_URL、LITELLM_BASE_URL | 服務根網址，可含 /v1。遠端使用 HTTPS，回環主機可用 HTTP |
+| BIFROST_API_KEYS、LITELLM_API_KEYS | 各自的閘道虛擬金鑰，多組以英文逗號分隔，依序輪用。勿使用管理金鑰 |
+| BIFROST_MODEL、LITELLM_MODEL | 各閘道已配置的模型路由名稱 |
+| AI_ANALYSIS_GATEWAY、AI_GUIDE_GATEWAY、AI_SUPPORT_GATEWAY | 分別選 BIFROST 或 LITELLM。未設定的任務預設 BIFROST。失敗不跨閘道轉送 |
+| STATION_API_ORIGIN | 僅型錄伺服器使用，指定 Go 工作站來源，例 http://127.0.0.1:8095 |
+
+更新設定後重啟。主管理員在工作站入口選擇六站之一，POST /api/owner/ai 僅接受 site。只傳主管理員組織的指標名稱及彙總數。九個瀏覽器端示範保留本機統計。
+
+型錄 /catalog#voice 使用 POST /api/ai/sample，僅支援 task 為 analysis、guide 或 support 及 locale 為 en 或 zh-TW。固定示例不接收訪客自由輸入。每個 Go 程序對各情境與語言快取一小時，失敗等待一分鐘，併發忙碌時顯示預寫範例。語音使用瀏覽器 speechSynthesis，聲音依裝置而異。播放不會觸發模型請求。
+
+測試可執行 go -C backend test -run 'TestCloudAdvice|TestPublicSamples'，使用模擬傳輸。
+
+主管理員可用已驗證工作階段向 POST /api/owner/assistant 提交 `{"task":"guide","question":"哪裡可以看工單報工？"}`，或將 task 改為 support。問題文字會送往該任務指定的閘道，請先移除個資和機密。只回傳草稿，不會發訊息或修改資料。

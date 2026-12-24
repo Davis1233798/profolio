@@ -93,6 +93,10 @@ func (a *App) stationAPI(w http.ResponseWriter, r *http.Request) {
 		fail(w, 403, "No access to this workspace")
 		return
 	}
+	if action == "insights" {
+		a.insights(w, r, id, site)
+		return
+	}
 	if action == "legacy-mapping-validate" {
 		a.legacyMappingValidate(w, r, id)
 		return

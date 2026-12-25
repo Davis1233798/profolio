@@ -123,7 +123,20 @@ export function Rentals({t}:Props){
   {!list.length&&<p>{t("無符合物件，請調整篩選。","No matches. Adjust filters.")}</p>}
   <div className="lab-board">{list.map(({district,price,size,i})=>{
    const change=(next:number)=>set(status.map((s,j)=>j===i?next:s));
-   return <article key={i}><strong>{district} · {size} {t("坪","ping")}</strong><b>{money(price)} / {t("月","mo")}</b>
+   return <article key={i}>
+   <svg className="room" role="img" aria-label={t("空間示意圖","Room illustration")} viewBox="0 0 320 160">
+    <rect width="320" height="160" fill={["#eee2d4","#d7e8e5","#e4ded6"][i]}/>
+    <path d="M0 122h320v38H0z" fill="#ba9572"/>
+    <path d="M25 20h106v83H25z" fill="#fdfaf0"/><path d="M31 26h94v71H31z" fill="#a6cfd6"/>
+    <path d="M31 78l26-24 17 12 23-23 28 27v27H31Z" fill="#729f88"/>
+    <path d="M78 24v75M30 56h96" stroke="white" strokeWidth="4"/>
+    <ellipse cx="164" cy="142" rx="110" ry="12" fill="#e2c5a2"/>
+    <rect x="89" y="82" width="164" height="48" rx="13" fill={["#9f583c","#326860","#53586b"][i]}/>
+    <rect x="100" y="108" width="144" height="17" rx="7" fill="#ffffff55"/>
+    <path d="M105 130v8m132-8v8M188 0v35" stroke="#493d32" strokeWidth="4"/>
+    <path d="M164 45a24 19 0 0 1 48 0z" fill="#fffbed"/>
+    <path d="M278 113q-29-36-7-48 18 6 9 43 1-38 22-32 4 20-24 37" fill="#43694d"/><path d="M266 106h29l-4 26h-21z" fill="#f4ede1"/>
+   </svg><strong>{district} · {size} {t("坪","ping")}</strong><b>{money(price)} / {t("月","mo")}</b>
     {labels[status[i]]}{status[i]===1?" "+(10+i*2)+":00":""}
     <button className="quiet" aria-pressed={saved.includes(i)} onClick={()=>toggle(saved.includes(i)?saved.filter(j=>i!==j):[...saved,i])}>{saved.includes(i)?t("取消收藏","Unsave"):t("收藏","Save")}</button>
     <button onClick={()=>change((status[i]+1)%3)}>{[t("預約看屋","Book tour"),t("模擬簽約","Simulate lease"),t("模擬退租","End lease")][status[i]]}</button>

@@ -11,3 +11,14 @@
 .bs-insights a{color:#07594c;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:600px){.bs-sample{display:block}.bs-sample strong{display:inline-block;margin:0 10px}}
 @media print{.bs-insights{display:none}}
+[data-theme=dark] .bs-insights{background:#11272b;border-color:#36565a;color:#e5f5f4;color-scheme:dark}
+[data-theme=dark] .bs-insights :is(b,h2,label){color:#f3ffff}
+[data-theme=dark] .bs-insights :is(small,p){color:#c2dadb}
+[data-theme=dark] .bs-insights :is(.bs-sample,.bs-current){background:#1b363b;color:#edfafa}
+[data-theme=dark] .bs-insights :is(strong,a){color:#8de9d6}
+.bs-insights button{min-height:42px}
+.bs-insights select{max-width:100%;min-height:44px;border:1px solid #799392;border-radius:8px;padding:8px}
+[data-theme=dark] .bs-insights button{background:#19363a;color:#dcf7f2;border-color:#507376}
+[data-theme=dark] .bs-insights button:is([aria-pressed=true],:hover){background:#9eead7;color:#103634}
+.bs-insights .bs-sample>div{color:#163d39}
+[data-theme=dark] .bs-insights .bs-sample>div{color:#edfafa}

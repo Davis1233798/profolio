@@ -6,17 +6,19 @@ import {Insights} from "./Insights";
 import {Knowledge} from "./Knowledge";
 import {Hiring, Plans, Academy, Rentals} from "./SaasProducts";
 import "./saas.css";
+import {Heart,CalendarDays,PanelsTopLeft,ContactRound,CreditCard,GraduationCap,House,BookOpenText,MessagesSquare,ArrowUpRight} from "lucide-react";
+const symbols={dating:Heart,booking:CalendarDays,projects:PanelsTopLeft,hiring:ContactRound,billing:CreditCard,academy:GraduationCap,rentals:House,knowledge:BookOpenText,support:MessagesSquare};
 
 const catalog = {
- dating:["Mingle","雙向配對","Dating","從共同興趣開始一段對話","Meet through shared interests","#ae355b","♡"],
- booking:["OpenHour","預約排程","Scheduling","開放時段，管理預約與取消","Book and release time slots","#12675c","◷"],
- projects:["Orbit","專案看板","Projects","分派任務，追蹤交付進度","Assign tasks and track delivery","#5047a3","▤"],
- hiring:["HirePath","人資招募","Recruiting","管理職缺、面試與錄取進度","Track roles, interviews and offers","#265981","◎"],
- billing:["Cycle","訂閱管理","Subscriptions","試算方案，追蹤續訂與月收入","Manage plans, renewals and revenue","#6a478b","↻"],
- academy:["Fieldnote","線上課程","Courses","學習資料分析，完成單元測驗","Learn analytics with graded lessons","#19655b","▥"],
- rentals:["NestMap","房屋租賃","Rentals","比較物件、預約看屋與管理出租","Compare homes, schedule tours and manage leases","#9a4c25","⌂"],
- knowledge:["AskShelf","AI 知識庫","AI knowledge base","搜尋文件，核對回答來源","Find answers with source documents","#2d518f","✧"],
- support:["Relay","客服工單","Help desk","依優先級分流並處理案件","Triage requests and resolve tickets","#995116","✉"]
+ dating:["Mingle","雙向配對","Dating","從共同興趣開始一段對話","Meet through shared interests","#ae355b"],
+ booking:["OpenHour","預約排程","Scheduling","開放時段，管理預約與取消","Book and release time slots","#12675c"],
+ projects:["Orbit","專案看板","Projects","分派任務，追蹤交付進度","Assign tasks and track delivery","#5047a3"],
+ hiring:["HirePath","人資招募","Recruiting","管理職缺、面試與錄取進度","Track roles, interviews and offers","#265981"],
+ billing:["Cycle","訂閱管理","Subscriptions","試算方案，追蹤續訂與月收入","Manage plans, renewals and revenue","#6a478b"],
+ academy:["Fieldnote","線上課程","Courses","學習資料分析，完成單元測驗","Learn analytics with graded lessons","#19655b"],
+ rentals:["NestMap","房屋租賃","Rentals","比較物件、預約看屋與管理出租","Compare homes, schedule tours and manage leases","#9a4c25"],
+ knowledge:["AskShelf","AI 知識庫","AI knowledge base","搜尋文件，核對回答來源","Find answers with source documents","#2d518f"],
+ support:["Relay","客服工單","Help desk","依優先級分流並處理案件","Triage requests and resolve tickets","#995116"]
 };
 export type Product=keyof typeof catalog;
 const products=Object.keys(catalog) as Product[];
@@ -29,9 +31,12 @@ export function SaaSDirectory({zh=true}:{zh?:boolean}){
   <h2>{zh?productCount+" 大互動產品｜交友平台與 SaaS":productCount+" interactive products · Dating & SaaS"}</h2>
   <div className="lab-actions">{(zh?["全部","生活與預約","團隊協作","訂閱與知識"]:["All","Lifestyle","Teamwork","Subscriptions & learning"]).map((label,i)=><button key={i} aria-pressed={group===i} className={group===i?"":"quiet"} onClick={()=>setGroup(i)}>{label}</button>)}</div>
   <div className="lab-grid">{products.filter(k=>categories[group].includes(k)).map(k=>{
-   const [name,title,en,desc,brief,color,icon]=catalog[k];
+   const [name,title,en,desc,brief,color]=catalog[k];
+   const Icon=symbols[k];
    return <a key={k} style={{"--accent":color} as CSSProperties} href={"/saas/"+k}>
-    <span>{icon}</span><strong>{name} ↗</strong><b>{zh?title:en}</b>{zh?desc:brief}
+    <span aria-hidden="true"><Icon size={23} strokeWidth={1.8}/></span>
+    <strong>{name}</strong><b>{zh?title:en}</b>
+    <p>{zh?desc:brief}</p><ArrowUpRight className="launch" size={19} aria-hidden="true"/>
    </a>
   })}</div>
  </section>;
@@ -112,7 +117,7 @@ function Booking({t}:{t:Translate}){
  return <>
   <h2>{t("明日 · 30 分鐘顧問諮詢","Tomorrow · 30-minute consultation")}</h2>
   <p>Asia/Taipei · {t("示範日曆，不會寄信","Demo calendar, no emails")}</p>
-  <div className="lab-actions">{slots.map(s=><button key={s} className={pick===s?"":"quiet"} disabled={reserved.includes(s)} onClick={()=>select(s)}>{s}</button>)}</div>
+  <div className="lab-actions time-slots">{slots.map(s=><button key={s} aria-pressed={pick===s} className={pick===s?"":"quiet"} disabled={reserved.includes(s)} onClick={()=>select(s)}>{s}</button>)}</div>
   <button disabled={!pick} onClick={()=>{reserve([...reserved,pick]);select("")}}>{t("確認預約","Book")} {pick}</button>
   {reserved.map(s=><div key={s} className="lab-row">{s} · {t("已預約","Booked")}<button className="quiet" onClick={()=>reserve(reserved.filter(x=>x!==s))}>{t("取消預約","Cancel")}</button></div>)}
   <Metric en="Booked slots" zh={t.zh} n={reserved.length} total={slots.length} label={t("時段使用率","Slot utilization")}/>
@@ -136,7 +141,7 @@ function Board({t,support}:{t:Translate;support:boolean}){
   <div className="lab-board">{titles.map((stage,i)=><div key={i}><b>{stage} · {rows.filter(r=>r.stage===i).length}</b>
    {rows.map((row,index)=>({...row,index})).filter(r=>r.stage===i).sort((a,b)=>Number(b.urgent)-Number(a.urgent)).map(r=>{
     function patch(value:Partial<typeof rows[number]>){update(rows.map((row,j)=>j===r.index?{...row,...value}:row))}
-    return <article key={r.index}><strong>{r.urgent?"⚑ ":""}{r.title}</strong>
+    return <article data-urgent={r.urgent} key={r.index}><strong>{r.urgent&&<small className="priority">{t("優先","Urgent")}</small>}{r.title}</strong>
      <label>{t("負責人","Assignee")} <select value={r.owner} onChange={e=>patch({owner:e.target.value})}><option>Mia</option><option>Kai</option></select></label>
      <button onClick={()=>patch({stage:(i+1)%3})}>{i===2?t("重新開啟","Reopen"):titles[i+1]+" →"}</button>
     </article>
@@ -161,10 +166,11 @@ export function DemoSite({site,zh=true}:{site:Product;zh?:boolean}){
  else if(site==="rentals")demo=<Rentals t={t}/>;
  else if(site==="knowledge")demo=<Knowledge t={t}/>;
  else demo=<Board t={t} support={site==="support"}/>;
- return <main className="lab" lang={local?"zh-TW":"en"} style={{"--accent":color} as CSSProperties}>
+ const Icon=symbols[site];
+ return <main data-product={site} className="lab" lang={local?"zh-TW":"en"} style={{"--accent":color} as CSSProperties}>
   <nav><a href="/#saas">{t("← 全部作品","← All demos")}</a><button className="quiet" onClick={()=>setChinese(!local)}>{local?"English":"繁體中文"}</button></nav>
   <small>{t(title,en)} / {t("互動示範","INTERACTIVE DEMO")}</small>
-  <h1>{name}</h1>
+  <h1><Icon aria-hidden="true" size={32}/>{name}</h1>
   <p>{site!=="dating"&&t(catalog[site][3],catalog[site][4])}{site==="dating"&&t("18+ 虛構成人角色。","18+ fictional adults. ")}{site==="dating"&&t("聊天僅在本頁模擬，不儲存私訊。","Chat is simulated and messages are not stored.")}</p>
   <SampleWorkspace site={site} t={t}>{demo}</SampleWorkspace>
   <Insights site={site} zh={local}/>

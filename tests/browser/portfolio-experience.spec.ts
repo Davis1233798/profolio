@@ -116,3 +116,34 @@ test('mobile language controls remain reachable without horizontal overflow', as
   expect(await page.locator('.portfolio-hero h1').evaluate(element => element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight))).toBeLessThan(2.5);
   await page.screenshot({ path: 'outputs/browser/portfolio-mobile-zh.png' });
 });
+
+test('directory labels remain legible on both themes at narrow widths', async ({page})=>{
+  await page.setViewportSize({width:589,height:844});
+  await page.addInitScript(()=>localStorage.setItem('portfolio.theme','dark'));
+  await page.goto('/catalog#saas');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await expect(page.locator('#saas .lab-grid a')).toHaveCount(9);
+  for (const theme of ['dark','light']){
+    if(await page.locator('html').getAttribute('data-theme')!==theme){
+      await page.locator('.portfolio-theme-toggle').click();
+    }
+    await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
+    const minimum=await page.locator('#saas .lab-grid a').evaluateAll(cards=>{
+      const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true})!;
+      function luminance(color:string){
+        ctx.fillStyle=color;ctx.fillRect(0,0,1,1);
+        const rgb=Array.from(ctx.getImageData(0,0,1,1).data).slice(0,3).map(v=>v/255);
+        const [r,g,b]=rgb.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+        return .2126*r+.7152*g+.0722*b;
+      }
+      return Math.min(...cards.flatMap(card=>{
+        const background=luminance(getComputedStyle(card).backgroundColor);
+        return Array.from(card.querySelectorAll('strong,b,p'),label=>{
+          const fg=luminance(getComputedStyle(label).color);
+          return (Math.max(fg,background)+.05)/(Math.min(fg,background)+.05);
+        });
+      }));
+    });
+    expect(minimum).toBeGreaterThanOrEqual(4.5);
+  }
+});

@@ -622,14 +622,14 @@
 }
 
 [data-theme="dark"] :is(.text-stone-400, .text-zinc-400, .text-gray-400, .text-slate-400) {
-  color: #6e7681 !important;
+  color: #a6b5c6 !important;
 }
 
-[data-theme="dark"] :is(h1, h2, h3, h4, h5, h6, strong, b) {
+[data-theme="dark"] :is(h1, h2, h3, h4, h5, h6, strong, b):not(:where(.lab *, .bs-insights *, .dc *, .offer *)) {
   color: #f0f6fc !important;
 }
 
-[data-theme="dark"] label {
+[data-theme="dark"] label:not(:where(.lab *, .bs-insights *)) {
   color: #c9d1d9 !important;
 }
 
@@ -651,7 +651,7 @@
 }
 
 [data-theme="dark"] :is(input, select, textarea)::placeholder {
-  color: #6e7681 !important;
+  color: #a6b5c6 !important;
 }
 
 /* Badges & Alert Pills in Dark Mode */
@@ -751,3 +751,21 @@
   border-color: #30363d !important;
 }
 
+.suite-skip:not(:focus){clip-path:inset(50%);height:1px;width:1px;overflow:hidden;padding:0;pointer-events:none}
+.portfolio-experience .portfolio-controls .portfolio-language span{color:inherit;transition:none}
+.portfolio-experience .portfolio-controls :is(button,.portfolio-language),.portfolio-experience :is(.lab,.bs-insights,.dc) *{transition-property:box-shadow,transform}
+.portfolio-page .portfolio-capabilities h3{color:#172940}
+[data-theme=dark] .portfolio-page .portfolio-capabilities h3{color:#ecf3fb}
+.portfolio-page .portfolio-meta{display:flex;gap:10px 18px;flex-wrap:wrap;font-size:14px;line-height:1.65}
+.portfolio-page .portfolio-meta a:hover{text-decoration:underline}
+.portfolio-page .project-description,.portfolio-page .project-actions button{font-size:15px}
+.portfolio-page .project-demo-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px}
+.portfolio-page .project-demo-links a{min-height:44px;line-height:1.5;white-space:normal;padding:10px 12px}
+.portfolio-page .project-actions{flex-wrap:wrap;gap:8px}
+[data-theme=light] .portfolio-page :is(.portfolio-about a,.portfolio-capabilities>div>span,.portfolio-facts>a,.orbit-core small){color:#09604f}
+[data-theme=light] .portfolio-page :is(.portfolio-primary,.portfolio-filters button[aria-pressed=true]){background:#106353;color:white}
+[data-theme=light] .portfolio-page :is(.portfolio-meta,.portfolio-filters button[aria-pressed=false]){color:#40516b}
+[data-theme=dark] .portfolio-page .project-demo-links a{background:#223048;color:#eaf2fd;border-color:#405371}
+[data-theme=dark] .portfolio-page .project-demo-links a:hover{background:#304769;color:#fff}
+[data-theme=dark] .portfolio-page .project-actions button{background:#1d293e;color:#d7e2f0}
+.portfolio-page .portfolio-about a{display:inline-flex;gap:6px;min-height:44px;align-items:center}

@@ -25,3 +25,14 @@
 @media(max-width:640px) { [data-locale=zh-TW] .portfolio-hero h1 { font-size:clamp(30px,10vw,54px); letter-spacing:-.045em; } }
 @media(prefers-reduced-motion:reduce) { .portfolio-click-wave,.portfolio-particle-canvas { display:none; } .portfolio-language button, .portfolio-theme-toggle { transition:none; } }
 @media print { .portfolio-controls,.portfolio-click-wave,.portfolio-particle-canvas { display:none !important; } }
+@media screen{
+ .portfolio-experience .portfolio-controls{position:relative;inset:auto;justify-content:flex-end;gap:10px;padding:9px max(16px,calc((100% - 1260px)/2));background:#f7f9fc;border-bottom:1px solid #d8e0ea;z-index:4}
+ .portfolio-experience[data-theme=dark] .portfolio-controls{background:#0e1520;border-color:#2c394a}
+ .portfolio-controls .portfolio-language button{min-width:44px;min-height:36px;font-size:13px}
+ .portfolio-controls .portfolio-theme-toggle{width:44px;height:44px}
+ .portfolio-controls .portfolio-language button[aria-pressed=true]{background:#1457b9;color:white}
+ .portfolio-controls .portfolio-language button[aria-pressed=false]{color:#42546a}
+ [data-theme=dark] .portfolio-controls .portfolio-language button[aria-pressed=false]{color:#d6dfed}
+ .portfolio-controls .portfolio-language,.portfolio-controls .portfolio-theme-toggle{box-shadow:none}
+ .portfolio-page nav.offer-nav,.dc nav{padding-block:18px;min-height:64px;padding-right:max(5vw,calc((100% - 1260px)/2))}
+}
